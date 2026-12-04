@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Hydrocarbon Reactions Lab — ปฏิกิริยาของสารประกอบไฮโดรคาร์บอน</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">⬡</div>
+        <div>
+          <h1>สื่อการสอน 3D: ปฏิกิริยาของไฮโดรคาร์บอน</h1>
+          <p class="subtitle">Chemical Reactions of Hydrocarbons — Alkane, Alkene, Alkyne &amp; Aromatic</p>
+        </div>
+      </div>
+
+      <nav class="mode-tabs" aria-label="โหมดการเรียนรู้">
+        <button class="tab-btn active" data-mode="sim">🔬 จำลอง 3D</button>
+        <button class="tab-btn" data-mode="bromine">🧪 ทดสอบฟอกสี Br₂</button>
+        <button class="tab-btn" data-mode="quiz">📝 แบบทดสอบ</button>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-grid">
+      <!-- Left Sidebar: Hydrocarbon Class Selector -->
+      <aside class="sidebar">
+        <div class="panel-title">เลือกประเภทไฮโดรคาร์บอน</div>
+        <div class="reaction-list" id="reactionList"></div>
+
+        <div class="legend-card">
+          <div class="panel-title">สัญลักษณ์อะตอม &amp; พันธะ</div>
+          <div class="atom-legend">
+            <span class="atom-pill"><i style="background:#38bdf8"></i>C (คาร์บอน)</span>
+            <span class="atom-pill"><i style="background:#f8fafc"></i>H (ไฮโดรเจน)</span>
+            <span class="atom-pill"><i style="background:#22c55e"></i>Cl (คลอรีน)</span>
+            <span class="atom-pill"><i style="background:#b91c1c"></i>Br (โบรมีน)</span>
+          </div>
+          <div class="bond-legend">
+            <div><span class="bond-line single"></span> พันธะเดี่ยว (σ)</div>
+            <div><span class="bond-line double"></span> พันธะคู่ (σ + π)</div>
+            <div><span class="bond-line triple"></span> พันธะสาม (σ + 2π)</div>
+            <div><span class="bond-line aromatic"></span> วงอะโรมาติก (Delocalized π)</div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Center: 3D Viewport / Bromine Lab / Quiz -->
+      <section class="stage-area">
+        <!-- Mode 1: 3D Simulation -->
+        <div class="view-pane active" id="pane-sim">
+          <div class="viewport-wrap" id="viewportWrap">
+            <canvas id="threeCanvas"></canvas>
+
+            <!-- Floating Equation & Geometry HUD -->
+            <div class="hud-top">
+              <div class="equation-badge" id="equationBadge"></div>
+              <div class="geometry-badge" id="geometryBadge"></div>
+            </div>
+
+            <!-- Floating View Controls -->
+            <div class="hud-tools">
+              <button class="tool-btn" id="autoRotateBtn" title="หมุนโมเลกุลอัตโนมัติ">🔄 หมุนอัตโนมัติ</button>
+              <button class="tool-btn active" id="toggleLabelsBtn" title="แสดง/ซ่อนชื่อธาตุ">🏷️ ชื่อธาตุ</button>
+              <button class="tool-btn active" id="togglePiBtn" title="แสดง/ซ่อนกลุ่มหมอกอิเล็กตรอน π">☁️ พันธะ π</button>
+              <button class="tool-btn" id="resetCamBtn" title="รีเซ็ตมุมกล้อง">🎥 รีเซ็ตกล้อง</button>
+            </div>
+
+            <div class="control-hint">🖱️ ลากเมาส์หมุน • สกรอลล์ซูม &nbsp;|&nbsp; 📱 1 นิ้วลากหมุน • 2 นิ้วซูม</div>
+
+            <!-- 3D Atom Labels Overlay -->
+            <div class="labels-layer" id="labelsLayer"></div>
+          </div>
+
+          <!-- Playback & Timeline Controls -->
+          <div class="timeline-bar">
+            <div class="playback-controls">
+              <button class="play-btn" id="playPauseBtn">▶ เล่น</button>
+              <button class="icon-btn" id="replayBtn" title="เริ่มใหม่">↺</button>
+              <select id="speedSelect" class="speed-select" aria-label="ความเร็ว">
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.5">1.5x</option>
+              </select>
+            </div>
+
+            <div class="scrubber-wrap">
+              <input type="range" id="timelineSlider" min="0" max="100" step="0.5" value="0" aria-label="ความคืบหน้าปฏิกิริยา" />
+              <div class="stage-pills" id="stagePills"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode 2: Bromine Water Test Comparison -->
+        <div class="view-pane" id="pane-bromine">
+          <div class="lab-card">
+            <h2>🧪 การทดลองเปรียบเทียบ: การฟอกสีโบรมีน (Br<sub>2</sub> ใน CCl<sub>4</sub>)</h2>
+            <p class="lab-desc">
+              เลือกสภาวะแสง (ที่มืด หรือ แสง UV) แล้วกด <strong>หยดโบรมีน (สีน้ำตาลแดง)</strong> เพื่อสังเกตความแตกต่างระหว่างแอลเคน แอลคีน แอลไคน์ และอะโรมาติก
+            </p>
+            <div class="lab-controls">
+              <div class="condition-toggle">
+                <label><input type="radio" name="lightCond" value="dark" checked /> 🌑 ในที่มืด (Dark)</label>
+                <label><input type="radio" name="lightCond" value="uv" /> ☀️ มีแสง UV / ความร้อน</label>
+              </div>
+              <div class="lab-actions">
+                <button class="primary-btn" id="dropBromineBtn">💧 หยดสารละลาย Br₂</button>
+                <button class="secondary-btn" id="resetBromineBtn">↺ ล้างหลอดทดลอง</button>
+              </div>
+            </div>
+
+            <div class="tubes-grid" id="tubesGrid"></div>
+          </div>
+        </div>
+
+        <!-- Mode 3: Interactive Quiz -->
+        <div class="view-pane" id="pane-quiz">
+          <div class="quiz-card" id="quizContainer"></div>
+        </div>
+      </section>
+
+      <!-- Right Sidebar: Mechanism & Explanation -->
+      <aside class="inspector">
+        <div class="inspector-header">
+          <span class="class-chip" id="classChip">Alkane</span>
+          <h2 id="reactionTitle">-</h2>
+          <div class="reaction-type" id="reactionType">-</div>
+        </div>
+
+        <div class="stage-detail-card">
+          <div class="stage-badge" id="currentStageBadge">ขั้นที่ 1/4</div>
+          <h3 id="stageHeading">-</h3>
+          <p id="stageDescription">-</p>
+        </div>
+
+        <div class="info-section">
+          <h4>🔬 การเปลี่ยนแปลงรูปร่าง &amp; ไฮบริไดเซชัน</h4>
+          <p id="hybridInfo">-</p>
+        </div>
+
+        <div class="info-section">
+          <h4>⚡ จุดสำคัญที่ต้องจำ</h4>
+          <ul id="keyPointsList"></ul>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
